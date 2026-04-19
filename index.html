@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SYNC Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0a0e;--bg2:#111116;--bg3:#18181f;--bg4:#1e1e27;
+--border:#252530;--text:#e2e2ea;--text2:#7a7a90;--text3:#4a4a5c;
+--purple:#ff3333; /* Using a vibrant red/purple based on image, actually user said "purple theme" before, but image has red slider track. I'll make the slider track red/orange but keep theme purple or make everything match user image. I will stick to purple theme as requested before, but use #f87171 (red) for sliders if preferred. Wait, I'll use the purple var. */
+--purple:#8b5cf6;--purple-dim:rgba(139,92,246,.12);--purple-glow:rgba(139,92,246,.3);
+--green:#4ade80;--radius:8px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 0;flex-shrink:0}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:0 20px 28px}
+.sidebar-logo{width:34px;height:34px;object-fit:contain}
+.sidebar-name{font-size:16px;font-weight:700;letter-spacing:1.5px;color:#fff}
+
+.nav-group{padding:0 12px;margin-bottom:18px}
+.nav-label{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;padding:0 8px 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--purple-dim);color:var(--purple)}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-item.active svg{color:var(--purple)}
+
+.main{flex:1;overflow-y:auto;padding:32px 40px}
+.main::-webkit-scrollbar{width:4px}
+.main::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+.page{display:none}
+.page.active{display:block}
+
+.page-title{font-size:20px;font-weight:700;margin-bottom:6px}
+.page-desc{font-size:13px;color:var(--text2);margin-bottom:28px}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-title .dot{width:6px;height:6px;border-radius:50%;background:var(--purple)}
+
+.field{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.field:last-child{border-bottom:none}
+.field-label{font-size:12.5px;color:var(--text2)}
+
+.slider-field{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.slider-field:last-child{border-bottom:none}
+.slider-header{display:flex;justify-content:space-between;margin-bottom:10px}
+.slider-label{font-size:12.5px;color:var(--text2)}
+.slider-val{font-size:12.5px;color:var(--text);font-weight:600}
+.slider-container{width:100%}
+.slider{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;background:var(--border);outline:none;transition:background 0.1s}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:10px;border-radius:5px;background:#fff;cursor:pointer;box-shadow:0 0 6px rgba(0,0,0,0.5)}
+
+.toggle{width:38px;height:20px;border-radius:10px;background:var(--bg);border:1px solid var(--border);cursor:pointer;position:relative;transition:all .2s;flex-shrink:0}
+.toggle.on{background:var(--purple);border-color:var(--purple)}
+.toggle-knob{width:14px;height:14px;border-radius:50%;background:var(--text3);position:absolute;top:2px;left:2px;transition:all .2s}
+.toggle.on .toggle-knob{left:20px;background:#fff}
+
+.dropdown{position:relative;min-width:140px}
+.dropdown-btn{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 28px 6px 10px;font-size:12px;font-weight:500;color:var(--text);cursor:pointer;width:100%;text-align:left;transition:border .15s;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dropdown-btn:hover{border-color:#3a3a48}
+.dropdown-btn::after{content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);border-left:4px solid transparent;border-right:4px solid transparent;border-top:4px solid var(--text3)}
+.dropdown-list{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--bg3);border:1px solid var(--border);border-radius:6px;z-index:100;overflow-y:auto;max-height:200px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.dropdown.open .dropdown-list{display:block}
+.dropdown-search{width:100%;background:transparent;border:none;border-bottom:1px solid var(--border);padding:8px 10px;color:var(--text);font-size:12px;outline:none}
+.dropdown-opt{padding:7px 10px;font-size:12px;cursor:pointer;transition:background .1s;color:var(--text2)}
+.dropdown-opt:hover{background:var(--purple-dim);color:var(--text)}
+.dropdown-opt.sel{color:var(--purple);background:var(--purple-dim)}
+.dropdown-list::-webkit-scrollbar{width:4px}
+.dropdown-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+.key-input{width:42px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 0;font-size:12px;font-weight:600;color:var(--text);text-align:center;outline:none;font-family:inherit;text-transform:uppercase;transition:border .15s}
+.key-input:focus{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-dim)}
+
+.num-input{width:72px;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-weight:500;color:var(--text);text-align:center;outline:none;font-family:inherit;-moz-appearance:textfield;transition:border .15s}
+.num-input::-webkit-inner-spin-button,.num-input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.num-input:focus{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-dim)}
+
+.btn{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 16px;font-size:12px;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;font-family:inherit}
+.btn:hover{background:var(--bg3);border-color:#3a3a48}
+
+.status-bar{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.status-dot.off{background:#f87171;animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.flex-row{display:flex;align-items:center;gap:10px}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-brand">
+        <img src="/logo.png" class="sidebar-logo" alt="SYNC">
+        <span class="sidebar-name">SYNC</span>
+    </div>
+    
+    <div class="nav-group">
+        <div class="nav-label">Configuration</div>
+        <div class="nav-item active" data-page="selection">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/><path d="M16 3l2 2-2 2"/></svg>
+            Selection
+        </div>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-label">Combat</div>
+        <div class="nav-item" data-page="silent">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+            Silent Aimbot
+        </div>
+        <div class="nav-item" data-page="trigger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/><path d="M13 13l6 6"/></svg>
+            Trigger Bot
+        </div>
+        <div class="nav-item" data-page="camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M2 12c0 4.418 4.477 8 10 8s10-3.582 10-8-4.477-8-10-8S2 7.582 2 12Z"/></svg>
+            Camera Aimbot
+        </div>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-label">Visuals</div>
+        <div class="nav-item" data-page="skins">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.16-.6-1.57-.33-.36-.81-.59-1.34-.59H10c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5v1.36c0 1.45-1.18 2.64-2.64 2.64-1.1 0-2.02-.67-2.42-1.64.6-.33 1.06-.92 1.06-1.64v-1.36c0-1.66-1.34-3-3-3s-3 1.34-3 3 1.34 3 3 3h2"/></svg>
+            Skin Changer
+        </div>
+        <div class="nav-item" data-page="esp">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            ESP
+        </div>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-label">Weapon Modifications</div>
+        <div class="nav-item" data-page="spread-mods">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+            Spread Modifications
+        </div>
+        <div class="nav-item" data-page="delay-mods">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Delay Modifications
+        </div>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-label">Movement Modifications</div>
+        <div class="nav-item" data-page="movement-mods">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4v16"/><path d="M17 4v16"/><path d="M9 12l-5-5v10l5-5z"/></svg>
+            Movement Modifications
+        </div>
+    </div>
+
+    <div class="nav-group">
+        <div class="nav-label">Misc</div>
+        <div class="nav-item" data-page="hitbox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-6 6"/><path d="M21 3v6"/><path d="M21 3h-6"/><path d="M3 21l6-6"/><path d="M3 21v-6"/><path d="M3 21h6"/><path d="M15 21l6-6"/><path d="M21 21v-6"/><path d="M21 21h-6"/><path d="M9 3L3 9"/><path d="M3 3v6"/><path d="M3 3h6"/></svg>
+            Hitbox Expander
+        </div>
+        <div class="nav-item" data-page="macro">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Macro
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-dot" id="sDot"></div>
+        <span id="sText">Connected</span>
+    </div>
+</div>
+
+<div class="main">
+    <!-- SELECTION -->
+    <div class="page active" id="page-selection">
+        <div class="page-title">Selection</div>
+        <div class="page-desc">Configure player selection behavior and conditions</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> General</div>
+            <div class="field"><span class="field-label">Mode</span><div class="dropdown" data-path="Conditions.Selection" data-options="Auto,Select"></div></div>
+            <div class="field"><span class="field-label">Keybind</span><input class="key-input" data-path="Conditions.Keybind" maxlength="1"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> When Selecting a Player</div>
+            <div class="field"><span class="field-label">Skip Knocked</span><div class="toggle" data-path="Conditions.When selecting a player.Knocked"></div></div>
+            <div class="field"><span class="field-label">Skip if Self Knocked</span><div class="toggle" data-path="Conditions.When selecting a player.SelfKnocked"></div></div>
+            <div class="field"><span class="field-label">Require Visible</span><div class="toggle" data-path="Conditions.When selecting a player.Visible"></div></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Whilst a Player is Selected</div>
+            <div class="field"><span class="field-label">Unselect if Knocked</span><div class="toggle" data-path="Conditions.Whilst a player is selected.Knocked"></div></div>
+            <div class="field"><span class="field-label">Unselect if Self Knocked</span><div class="toggle" data-path="Conditions.Whilst a player is selected.SelfKnocked"></div></div>
+            <div class="field"><span class="field-label">Unselect if Not Visible</span><div class="toggle" data-path="Conditions.Whilst a player is selected.Visible"></div></div>
+        </div>
+    </div>
+
+    <!-- SILENT AIM -->
+    <div class="page" id="page-silent">
+        <div class="page-title">Silent Aimbot</div>
+        <div class="page-desc">Server-side invisible aiming parameters</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Silent Aimbot.Enabled"></div></div>
+            <div class="field"><span class="field-label">Chosen Part</span><div class="dropdown" data-path="Silent Aimbot.Chosen Part" data-options="Closest Point,Closest Part,Head,UpperTorso,LowerTorso,HumanoidRootPart"></div></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Prediction</div>
+            <div class="field"><span class="field-label">X Axis</span><input class="num-input" data-path="Silent Aimbot.Prediction.X" step="0.001"></div>
+            <div class="field"><span class="field-label">Y Axis</span><input class="num-input" data-path="Silent Aimbot.Prediction.Y" step="0.001"></div>
+            <div class="field"><span class="field-label">Z Axis</span><input class="num-input" data-path="Silent Aimbot.Prediction.Z" step="0.001"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Client Redirection</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Silent Aimbot.Client Bullet Redirection.Enabled"></div></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Global FOV</div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">X Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Silent Aimbot.FOV.Size.X" min="0" max="50" step="0.1"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Y Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Silent Aimbot.FOV.Size.Y" min="0" max="50" step="0.1"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Z Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Silent Aimbot.FOV.Size.Z" min="0" max="50" step="0.1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRIGGER BOT -->
+    <div class="page" id="page-trigger">
+        <div class="page-title">Trigger Bot</div>
+        <div class="page-desc">Automatic firing when hovering targets</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Trigger Bot.Enabled"></div></div>
+            <div class="field"><span class="field-label">Detection</span><div class="dropdown" data-path="Trigger Bot.Detection" data-options="Hitbox,Mouse"></div></div>
+            <div class="field"><span class="field-label">Click Cooldown</span><input class="num-input" data-path="Trigger Bot.Click Cooldown" step="0.001"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Activation</div>
+            <div class="field"><span class="field-label">Mode</span><div class="dropdown" data-path="Trigger Bot.Activation.Activation Mode" data-options="Always,Hold,Toggle"></div></div>
+            <div class="field"><span class="field-label">Bind</span><input class="key-input" data-path="Trigger Bot.Activation.Activation Bind" maxlength="1"></div>
+        </div>
+    </div>
+
+    <!-- CAMERA AIMBOT -->
+    <div class="page" id="page-camera">
+        <div class="page-title">Camera Aimbot</div>
+        <div class="page-desc">Camera smoothing and locking parameters</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Camera Aimbot.Enabled"></div></div>
+            <div class="field"><span class="field-label">Chosen Part</span><div class="dropdown" data-path="Camera Aimbot.Chosen Part" data-options="Closest Point,Closest Part,Head,UpperTorso,HumanoidRootPart"></div></div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Sharping</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Camera Aimbot.Sharping" min="0.001" max="1" step="0.001"></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Activation</div>
+            <div class="field"><span class="field-label">Mode</span><div class="dropdown" data-path="Camera Aimbot.Activation.Activation Mode" data-options="Always,Hold,Toggle"></div></div>
+            <div class="field"><span class="field-label">Bind</span><input class="key-input" data-path="Camera Aimbot.Activation.Activation Bind" maxlength="1"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Prediction</div>
+            <div class="field"><span class="field-label">X Axis</span><input class="num-input" data-path="Camera Aimbot.Prediction.X" step="0.001"></div>
+            <div class="field"><span class="field-label">Y Axis</span><input class="num-input" data-path="Camera Aimbot.Prediction.Y" step="0.001"></div>
+            <div class="field"><span class="field-label">Z Axis</span><input class="num-input" data-path="Camera Aimbot.Prediction.Z" step="0.001"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Global FOV</div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">X Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Camera Aimbot.FOV.Size.X" min="0" max="50" step="0.1"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Y Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Camera Aimbot.FOV.Size.Y" min="0" max="50" step="0.1"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Z Axis</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Camera Aimbot.FOV.Size.Z" min="0" max="50" step="0.1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKIN CHANGER -->
+    <div class="page" id="page-skins">
+        <div class="page-title">Skin Changer</div>
+        <div class="page-desc">Apply premium skins to weapons</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Skin Changer.Enabled"></div></div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Add Weapon</div>
+            <div class="field">
+                <span class="field-label">Weapon</span>
+                <div class="dropdown" id="add-weapon-dropdown" data-search="true" data-options="[Double-Barrel SG],[TacticalShotgun],[Drum-Shotgun],[Shotgun],[Revolver],[Silencer],[Glock],[Rifle],[AUG],[AR],[SMG],[LMG],[P90],[AK47],[SilencerAR],[DrumGun],[Bat],[Knife]"></div>
+            </div>
+            <div style="text-align:right;margin-top:12px;">
+                <button class="btn" onclick="addWeaponSkin()">Add</button>
+            </div>
+        </div>
+
+        <div class="card" id="skins-container">
+            <div class="card-title"><span class="dot"></span> Configured Weapons</div>
+            <div id="active-skins"></div>
+        </div>
+    </div>
+
+    <!-- ESP -->
+    <div class="page" id="page-esp">
+        <div class="page-title">ESP</div>
+        <div class="page-desc">Configure visual player indicators</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div style="font-size:12px;color:var(--text3);padding:10px 0;">ESP Configuration (Coming Soon)</div>
+        </div>
+    </div>
+
+    <!-- SPREAD MODS -->
+    <div class="page" id="page-spread-mods">
+        <div class="page-title">Spread Modifications</div>
+        <div class="page-desc">Modify bullet spread patterns</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Weapon Modifications.Spread Modifications.Enabled"></div></div>
+            <div class="field">
+                <span class="field-label">Mode</span>
+                <div class="dropdown" id="spread-mode-dropdown" data-path="Weapon Modifications.Spread Modifications.Compatibility" data-options="Normal,Randomized"></div>
+            </div>
+            <div class="field">
+                <span class="field-label">Toggle & Bind</span>
+                <div class="flex-row">
+                    <div class="toggle" data-path="Weapon Modifications.Spread Modifications.Toggle"></div>
+                    <input class="key-input" data-path="Weapon Modifications.Spread Modifications.Bind" maxlength="1">
+                </div>
+            </div>
+        </div>
+        <div id="spread-cards-container"></div>
+    </div>
+
+    <!-- DELAY MODS -->
+    <div class="page" id="page-delay-mods">
+        <div class="page-title">Delay Modifications</div>
+        <div class="page-desc">Modify weapon fire delays</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Weapon Modifications.Delay Modifications.Enabled"></div></div>
+        </div>
+        <div id="delay-cards-container"></div>
+    </div>
+
+    <!-- MOVEMENT MODS -->
+    <div class="page" id="page-movement-mods">
+        <div class="page-title">Movement Modifications</div>
+        <div class="page-desc">Adjust movement speed based on states</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Movement Modifications.Speed Modifications.Enabled"></div></div>
+            <div class="field">
+                <span class="field-label">Toggle & Bind</span>
+                <div class="flex-row">
+                    <div class="toggle" data-path="Movement Modifications.Speed Modifications.Toggle"></div>
+                    <input class="key-input" data-path="Movement Modifications.Speed Modifications.Bind" maxlength="1">
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Multipliers</div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Normal</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Movement Modifications.Speed Modifications.Normal.Multiplier" min="0.5" max="3" step="0.01"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Shooting</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Movement Modifications.Speed Modifications.Shooting.Multiplier" min="0.5" max="3" step="0.01"></div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Reloading</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Movement Modifications.Speed Modifications.Reloading.Multiplier" min="0.5" max="3" step="0.01"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HITBOX EXPANDER -->
+    <div class="page" id="page-hitbox">
+        <div class="page-title">Hitbox Expander</div>
+        <div class="page-desc">Expand target hitboxes to be more lenient</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Hitbox Expander.Enabled"></div></div>
+        </div>
+        <div id="hitbox-cards-container"></div>
+    </div>
+
+    <!-- MACRO -->
+    <div class="page" id="page-macro">
+        <div class="page-title">Macro</div>
+        <div class="page-desc">Configure scroll wheel macro settings</div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Main</div>
+            <div class="field"><span class="field-label">Enabled</span><div class="toggle" data-path="Macro.Configuration.Enabled"></div></div>
+            <div class="field"><span class="field-label">Camera Mode</span><div class="dropdown" data-path="Macro.Configuration.Mode" data-options="FirstPerson,Third Person"></div></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span> Activation</div>
+            <div class="field">
+                <span class="field-label">Keybind & Mode</span>
+                <div class="flex-row">
+                    <input class="key-input" data-path="Macro.Configuration.Keybind.Key" maxlength="1">
+                    <div class="dropdown" style="min-width: 90px;" data-path="Macro.Configuration.Keybind.Mode" data-options="Hold,Toggle"></div>
+                </div>
+            </div>
+            <div class="slider-field">
+                <div class="slider-header"><span class="slider-label">Delay</span><span class="slider-val"></span></div>
+                <div class="slider-container"><input type="range" class="slider" data-path="Macro.Configuration.Delay" min="0" max="0.1" step="0.001"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const params=new URLSearchParams(location.search),sessionId=params.get('session');
+let config={};
+
+function getVal(obj,path){for(const k of path.split('.'))obj=obj?.[k];return obj}
+function setVal(obj,path,v){const k=path.split('.');for(let i=0;i<k.length-1;i++){if(!obj[k[i]])obj[k[i]]={};obj=obj[k[i]]}obj[k[k.length-1]]=v}
+
+async function save(path,value){
+    setVal(config,path,value); // Set locally first for immediate UI responsiveness
+    try{await fetch(`/api/config/${sessionId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path,value})});}catch(e){}
+}
+
+const allSkins = ["1984", "8-BIT", "Angry-Hero", "Aqua", "Arcade", "Arcane", "Battleworn Green", "Battleworn Lilac", "Battleworn Orange", "Battleworn Pink", "Battleworn Purple", "Battleworn Red", "Battleworn Silver", "Battleworn Yellowish", "Beary", "Biohazard", "Black & White", "Blaze", "Blossom", "Blue Dagger", "Blue Wrap", "Boy", "Brainrot", "Bubu", "Butterfly", "Candy", "CandyCane", "Car", "Cartoon", "Cat", "Christmas Wrap", "Cloud", "Cupid", "DH-Stars", "DH-Stars II", "DH-Verified", "Danger", "Devil", "Dragon", "Duck", "Electric", "Emerald", "Emerald Butterfly", "Etheral", "Fish", "Flower", "Future", "GPO-Knife", "GPO-Knife Prestige", "GPO-Magma", "GPOII", "Galactic", "Galaxy", "Girl", "Glassy", "Gold Glory", "Golden Age", "Golden Age Tanto", "Gothic", "Green Dagger", "Grumpy", "Halloween23", "Heaven", "Hoodmas", "Ice", "Iced Out", "Icey", "Inferno", "Jellyfish", "Jungle Blaster", "Kingpin", "Kitty", "Love", "Love Kukri", "Luck", "Magma", "Matrix", "Metal", "Military", "Music", "Mystical", "Nightmare", "Ninja", "Numbers", "Paper", "Patriot", "Penguin", "Pink Fuchsia", "Pink Spiked", "Portal", "Premium Red", "Premium Yellow", "PrestigeCandyCane", "PumpkinCat", "Purple Dagger", "Purple Yellow Wrap", "PurpleRedDualRev", "Rainbow", "Raygun", "Red Dagger", "Red Death", "Red Hot", "Red Skull", "Red Tiger", "Reptile", "Ribbon", "Ruby", "Samurai", "Shader", "Shadow", "Short Cake", "Shrimp", "ShrimpII", "Skeleton", "Skull", "Snow Wrap", "Soul", "SoulII", "Spectre", "Spooky", "Stars", "Summer", "Sushi", "Tact", "Testing", "Thunder II", "Toy", "Undead", "Unicorn", "VIP", "Valentine", "Venom", "Void", "Water", "Web-Hero", "Web-Hero II", "Web-Hero III", "White Stripes", "Wild West", "Wire", "Wraith", "Wrapped", "XMAS", "XMAS24"];
+
+function injectSkinCards() {
+    const activeSkinsCont = document.getElementById('active-skins');
+    if(!activeSkinsCont) return;
+    
+    let skinsObj = getVal(config, "Skin Changer.Weapons") || {};
+    let activeWeapons = Object.keys(skinsObj);
+    let skinHtml = '';
+    if(activeWeapons.length === 0) {
+        skinHtml = '<div style="font-size:12px;color:var(--text3);padding:10px 0">No weapons configured.</div>';
+    } else {
+        activeWeapons.forEach(w => {
+            skinHtml += `<div class="field"><span class="field-label">${w}</span><div class="dropdown" data-search="true" data-path="Skin Changer.Weapons.${w}" data-options="${allSkins.join(',')}"></div></div>`;
+        });
+    }
+    activeSkinsCont.innerHTML = skinHtml;
+}
+
+function addWeaponSkin() {
+    const dBtn = document.querySelector('#add-weapon-dropdown .dropdown-btn');
+    if(!dBtn) return;
+    const w = dBtn.textContent;
+    if(w && w !== 'None') {
+        save(`Skin Changer.Weapons.${w}`, allSkins[0]);
+        injectSkinCards();
+        initDropdowns();
+    }
+}
+
+function injectDynamicCards() {
+    injectSkinCards();
+
+    const spreadWeapons = ["[Double-Barrel SG]", "[TacticalShotgun]", "[Shotgun]"];
+    
+    const spreadCont = document.getElementById('spread-cards-container');
+    if(spreadCont) {
+        let spreadHtml = '';
+        spreadWeapons.forEach(w => {
+            let pathName = w;
+            if(w==='[Double-Barrel SG]') pathName = "Double-Barrel sg";
+            if(w==='[TacticalShotgun]') pathName = "TacticalShotgun";
+            if(w==='[Shotgun]') pathName = "Shotgun";
+            
+            spreadHtml += `
+            <div class="card">
+                <div class="card-title"><span class="dot"></span> ${w}</div>
+                <div class="slider-field spread-fixed">
+                    <div class="slider-header"><span class="slider-label">Multiplier</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Weapon Modifications.Spread Modifications.${pathName}.Multiplier" min="0" max="1" step="0.01"></div>
+                </div>
+                <div class="slider-field spread-rnd" style="display:none">
+                    <div class="slider-header"><span class="slider-label">Random Min</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Weapon Modifications.Spread Modifications.${pathName}.Random.Min" min="0" max="1" step="0.01"></div>
+                </div>
+                <div class="slider-field spread-rnd" style="display:none">
+                    <div class="slider-header"><span class="slider-label">Random Max</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Weapon Modifications.Spread Modifications.${pathName}.Random.Max" min="0" max="1" step="0.01"></div>
+                </div>
+            </div>`;
+        });
+        spreadCont.innerHTML = spreadHtml;
+    }
+
+    const delayCont = document.getElementById('delay-cards-container');
+    const delayWeapons = ["[Double-Barrel SG]", "[Revolver]"];
+    if(delayCont) {
+        let delayHtml = '';
+        delayWeapons.forEach(w => {
+            delayHtml += `
+            <div class="card">
+                <div class="card-title"><span class="dot"></span> ${w}</div>
+                <div class="slider-field">
+                    <div class="slider-header"><span class="slider-label">Delay Multiplier</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Weapon Modifications.Delay Modifications.Weapons.${w}.Multiplier" min="0" max="2" step="0.01"></div>
+                </div>
+            </div>`;
+        });
+        delayCont.innerHTML = delayHtml;
+    }
+
+    const hbCont = document.getElementById('hitbox-cards-container');
+    if(hbCont) {
+        let hbHtml = '';
+        const hbWeapons = ["[Double-Barrel SG]", "[Revolver]", "[Tactical SG]", "[Rifle]"];
+        hbWeapons.forEach(w => {
+            hbHtml += `
+            <div class="card">
+                <div class="card-title"><span class="dot"></span> ${w}</div>
+                <div class="slider-field">
+                    <div class="slider-header"><span class="slider-label">Height</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Hitbox Expander.Weapons.${w}.H" min="1" max="20" step="0.1"></div>
+                </div>
+                <div class="slider-field">
+                    <div class="slider-header"><span class="slider-label">Width</span><span class="slider-val"></span></div>
+                    <div class="slider-container"><input type="range" class="slider" data-path="Hitbox Expander.Weapons.${w}.W" min="1" max="20" step="0.1"></div>
+                </div>
+            </div>`;
+        });
+        hbCont.innerHTML = hbHtml;
+    }
+}
+
+function updateSpreadModeDisplay() {
+    const mode = getVal(config, "Weapon Modifications.Spread Modifications.Compatibility");
+    const isRnd = mode === "Randomized";
+    document.querySelectorAll('.spread-fixed').forEach(el => el.style.display = isRnd ? 'none' : 'block');
+    document.querySelectorAll('.spread-rnd').forEach(el => el.style.display = isRnd ? 'block' : 'none');
+}
+
+function initToggles(){
+    document.querySelectorAll('.toggle[data-path]').forEach(el=>{
+        const v=getVal(config,el.dataset.path);
+        el.innerHTML='<div class="toggle-knob"></div>';
+        if(v)el.classList.add('on');else el.classList.remove('on');
+        el.onclick=()=>{const nv=!getVal(config,el.dataset.path);save(el.dataset.path,nv);el.classList.toggle('on',nv)}
+    })
+}
+
+function updateSliderBackground(el) {
+    const min = parseFloat(el.min) || 0;
+    const max = parseFloat(el.max) || 100;
+    const val = parseFloat(el.value) || 0;
+    let pct = ((val - min) / (max - min)) * 100;
+    pct = Math.max(0, Math.min(100, pct));
+    el.style.background = `linear-gradient(to right, var(--purple) ${pct}%, var(--border) ${pct}%)`;
+}
+
+function initSliders(){
+    document.querySelectorAll('.slider[data-path]').forEach(el=>{
+        const v=getVal(config,el.dataset.path) ?? el.min;
+        el.value = v;
+        const valSpan = el.parentElement.parentElement.querySelector('.slider-val');
+        if(valSpan) valSpan.textContent = parseFloat(v).toFixed(2);
+        updateSliderBackground(el);
+        
+        el.oninput=()=>{
+            if(valSpan) valSpan.textContent = parseFloat(el.value).toFixed(2);
+            updateSliderBackground(el);
+        };
+        el.onchange=()=>{
+            save(el.dataset.path, parseFloat(el.value));
+        };
+    })
+}
+
+function initDropdowns(){
+    document.querySelectorAll('.dropdown[data-path], .dropdown[id="add-weapon-dropdown"]').forEach(el=>{
+        const isDynamic = !el.dataset.path;
+        const opts=el.dataset.options.split(',');
+        let val = 'None';
+        if(!isDynamic) val = getVal(config,el.dataset.path) || 'None';
+        
+        const hasSearch = el.dataset.search === "true";
+        
+        let searchHtml = hasSearch ? `<input type="text" class="dropdown-search" placeholder="Search...">` : '';
+        let optsHtml = opts.map(o=>`<div class="dropdown-opt${o===val?' sel':''}" data-val="${o}">${o}</div>`).join('');
+        
+        el.innerHTML=`<div class="dropdown-btn">${val}</div><div class="dropdown-list">${searchHtml}<div class="dropdown-opts">${optsHtml}</div></div>`;
+        
+        const btn = el.querySelector('.dropdown-btn');
+        const list = el.querySelector('.dropdown-list');
+        const searchInput = el.querySelector('.dropdown-search');
+        
+        btn.onclick=e=>{
+            e.stopPropagation();
+            const isOpen = el.classList.contains('open');
+            document.querySelectorAll('.dropdown.open').forEach(d=>d.classList.remove('open'));
+            if(!isOpen) {
+                el.classList.add('open');
+                if(searchInput) {
+                    searchInput.value = '';
+                    searchInput.focus();
+                    el.querySelectorAll('.dropdown-opt').forEach(opt => opt.style.display = 'block');
+                }
+            }
+        };
+        
+        if(searchInput) {
+            searchInput.onclick=e=>e.stopPropagation();
+            searchInput.oninput=()=>{
+                const q = searchInput.value.toLowerCase();
+                el.querySelectorAll('.dropdown-opt').forEach(opt => {
+                    opt.style.display = opt.dataset.val.toLowerCase().includes(q) ? 'block' : 'none';
+                });
+            };
+        }
+        
+        el.querySelectorAll('.dropdown-opt').forEach(opt=>{
+            opt.onclick=()=>{
+                if(!isDynamic) save(el.dataset.path,opt.dataset.val);
+                btn.textContent=opt.dataset.val;
+                el.querySelectorAll('.dropdown-opt').forEach(o=>o.classList.remove('sel'));
+                opt.classList.add('sel');
+                el.classList.remove('open');
+                if(el.id === 'spread-mode-dropdown') updateSpreadModeDisplay();
+            }
+        })
+    })
+    updateSpreadModeDisplay();
+}
+
+function initKeys(){
+    document.querySelectorAll('.key-input[data-path]').forEach(el=>{
+        el.value=getVal(config,el.dataset.path)||'';
+        el.oninput=()=>{el.value=el.value.toUpperCase();if(el.value)save(el.dataset.path,el.value)}
+    })
+}
+
+function initNums(){
+    document.querySelectorAll('.num-input[data-path]').forEach(el=>{
+        el.value=getVal(config,el.dataset.path)||0;
+        el.onchange=()=>{const n=parseFloat(el.value);if(!isNaN(n))save(el.dataset.path,n)}
+    })
+}
+
+function initNav(){
+    document.querySelectorAll('.nav-item[data-page]').forEach(item=>{
+        item.onclick=()=>{
+            if (item.style.opacity === '0.5') return;
+            document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+            document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+            item.classList.add('active');
+            document.getElementById('page-'+item.dataset.page).classList.add('active')
+        }
+    })
+}
+
+document.onclick=()=>document.querySelectorAll('.dropdown.open').forEach(d=>d.classList.remove('open'));
+
+async function load(){
+    try{
+        const r=await fetch(`/api/config/${sessionId}`);
+        if(r.ok){
+            const data = await r.json();
+            if(Object.keys(data).length > 0) config = data; // Only use if not empty
+            document.getElementById('sDot').className='status-dot';
+            document.getElementById('sText').textContent='Connected';
+            return true;
+        }
+    }catch(e){}
+    document.getElementById('sDot').className='status-dot off';
+    document.getElementById('sText').textContent='Disconnected';
+    return false;
+}
+
+async function init(){
+    if(!sessionId){document.querySelector('.main').innerHTML='<div style="padding:60px;text-align:center;color:var(--text3)">No session. Execute the script in-game first.</div>';return}
+    initNav();
+    if(await load()){
+        injectDynamicCards();
+        initToggles();
+        initDropdowns();
+        initKeys();
+        initNums();
+        initSliders();
+    }
+    setInterval(async()=>{await load()},5000)
+}
+init();
+</script>
+</body>
+</html>
